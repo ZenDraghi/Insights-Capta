@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rouanet Insights | Inteligência de Mercado</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+</head>
+
+<body>
+
+    <!-- ================================================================ -->
+    <!-- TELA 1: PAINEL DE MERCADO CONSOLIDADO                           -->
+    <!-- ================================================================ -->
+    <div id="view-mercado" class="view-active">
+
+        <!-- Header Global -->
+        <header class="mercado-header">
+            <div class="mercado-header-left">
+                <h1><i class='bx bx-briefcase-alt-2'></i> Rouanet Insights</h1>
+                <p>Inteligência de Mercado para Captação de Recursos</p>
+            </div>
+        </header>
+
+        <!-- Barra de Filtros: Empresa + Ano -->
+        <div class="filtros-bar">
+            <div class="filtro-group" style="flex: 2; position: relative;">
+                <label for="filtro-empresa-input"><i class='bx bx-building-house'></i> Empresa Patrocinadora</label>
+                <div class="search-bar-global" style="padding: 0.4rem 0.8rem; display: flex; align-items: center;">
+                    <i class='bx bx-search' style="font-size:0.9rem; margin-right: 8px;"></i>
+                    <input type="text" id="filtro-empresa-input" placeholder="Buscar empresa..." autocomplete="off"
+                        style="flex: 1; border: none; background: transparent; color: var(--text-primary); outline: none;">
+                    <i class='bx bx-chevron-down' id="filtro-empresa-arrow"
+                        style="font-size:1.2rem; cursor:pointer; color: var(--text-secondary); margin-left: 8px;"></i>
+                </div>
+                <input type="hidden" id="filtro-empresa-cnpj" value="">
+                <div id="filtro-empresa-results" class="autocomplete-results hidden"></div>
+            </div>
+            <div class="filtro-group">
+                <label for="filtro-ano"><i class='bx bx-calendar'></i> Ano de Patrocínio</label>
+                <select id="filtro-ano">
+                    <option value="">Todos</option>
+                </select>
+            </div>
+            <button id="btn-limpar-filtros" class="btn btn-outline" style="align-self: flex-end; font-size: 0.8rem;">
+                <i class='bx bx-reset'></i> Limpar
+            </button>
+        </div>
+
+        <!-- Cards de Resumo do Mercado -->
+        <div class="cards-grid mercado-cards">
+            <div class="stat-card glass" style="border-top: 3px solid var(--accent-primary);">
+                <i class='bx bx-group stat-icon color-blue'></i>
+                <h3>Incentivadores Ativos</h3>
+                <p class="stat-value" id="mercado-total-incentivadores">
+                    <span class="skeleton-shimmer"
+                        style="display:inline-block; width:120px; height:28px; border-radius:4px;"></span>
+                </p>
+            </div>
+            <div class="stat-card glass" style="border-top: 3px solid var(--accent-success);">
+                <i class='bx bx-folder-open stat-icon color-green'></i>
+                <h3>Projetos Apoiados</h3>
+                <p class="stat-value" id="mercado-total-projetos">
+                    <span class="skeleton-shimmer"
+                        style="display:inline-block; width:120px; height:28px; border-radius:4px;"></span>
+                </p>
+            </div>
+            <div class="stat-card glass" style="border-top: 3px solid #8b5cf6;">
+                <i class='bx bx-wallet stat-icon color-purple'></i>
+                <h3>Volume Total Incentivado</h3>
+                <p class="stat-value" id="mercado-volume-total">
+                    <span class="skeleton-shimmer"
+                        style="display:inline-block; width:180px; height:28px; border-radius:4px;"></span>
+                </p>
+            </div>
+        </div>
+
+        <!-- Abas do Mercado -->
+        <div class="tabs mercado-tabs">
+            <button class="tab-btn active" data-target="mercado-tab-panorama">Panorama (Ranking)</button>
+            <button class="tab-btn" data-target="mercado-tab-financeiro">Evolução Financeira</button>
+            <button class="tab-btn" data-target="mercado-tab-distribuicao">Distribuição por UF</button>
+        </div>
+
+        <div class="tab-content mercado-tab-content">
+
+            <!-- Aba: Panorama (Ranking) -->
+            <div id="mercado-tab-panorama" class="tab-pane active">
+                <div class="panel glass">
+                    <div class="container-constrained">
+                        <div
+                            style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                            <h2 style="margin-bottom: 0;"><i class='bx bx-trophy'></i> Ranking de Incentivadores</h2>
+                            <span id="ranking-count" style="font-size: 0.85rem; color: var(--text-secondary);"></span>
+                        </div>
+
+                        <div class="table-responsive" style="max-height: 600px; overflow-y: auto;">
+                            <table id="ranking-table">
+                                <thead>
+                                    <tr>
+                                        <th style="width:50px">#</th>
+                                        <th>Empresa</th>
+                                        <th>Projetos</th>
+                                        <th>2021</th>
+                                        <th>2022</th>
+                                        <th>2023</th>
+                                        <th>2024</th>
+                                        <th>2025</th>
+                                        <th>Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="ranking-tbody">
+                                    <!-- Preenchido via JS -->
+                                    <tr>
+                                        <td colspan="9" style="text-align:center; padding:40px;">
+                                            <span class="skeleton-shimmer"
+                                                style="display:inline-block; width:200px; height:20px; border-radius:4px;"></span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div id="ranking-load-more" style="text-align:center; margin-top:20px; display:none;">
+                            <button class="btn btn-outline" id="btn-load-more">
+                                <i class='bx bx-loader-alt'></i> Carregar Mais
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Aba: Evolução Financeira do Mercado -->
+            <div id="mercado-tab-financeiro" class="tab-pane hidden">
+                <div class="panel glass">
+                    <h2 style="margin-bottom: 20px;"><i class='bx bx-line-chart'></i> Evolução Anual do Mercado de
+                        Incentivos</h2>
+                    <div class="chart-container">
+                        <canvas id="mercado-historico-chart"></canvas>
+                    </div>
+                    <p class="chart-caption">Volume total de recursos incentivados pela Lei Rouanet por ano.</p>
+                </div>
+
+                <div class="panel glass mt-4">
+                    <h2 style="margin-bottom: 20px;"><i class='bx bx-pie-chart-alt-2'></i> Distribuição por Segmento
+                        Cultural</h2>
+                    <div class="chart-container" style="max-width: 500px; margin: 0 auto;">
+                        <canvas id="mercado-segmento-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Aba: Distribuição por UF do Mercado -->
+            <div id="mercado-tab-distribuicao" class="tab-pane hidden">
+                <div class="cards-grid" style="grid-template-columns: 1.2fr 1fr;">
+                    <!-- Mapa SVG do Brasil -->
+                    <div class="stat-card glass"
+                        style="display: flex; justify-content: center; align-items: center; padding: 20px; position:relative; min-height: 480px; overflow: hidden;">
+                        <div id="mapa-brasil-mercado"
+                            style="width: 100%; height: 100%; max-height: 480px; display: flex; justify-content: center;">
+                            <div class="skeleton-shimmer"
+                                style="width: 100%; height: 400px; border-radius: 12px; margin: auto;"></div>
+                        </div>
+                        <div id="map-tooltip-mercado"
+                            style="position: absolute; display: none; background: rgba(15, 23, 42, 0.95); border: 1px solid rgba(255,255,255,0.1); padding: 12px 18px; border-radius: 8px; pointer-events: none; z-index: 100; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.6); backdrop-filter: blur(4px);">
+                            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 5px;">
+                                <div id="map-tt-color-m"
+                                    style="width: 12px; height: 12px; border-radius: 50%; background: var(--accent-success);">
+                                </div>
+                                <h4 id="map-tt-uf-m"
+                                    style="margin: 0; color: #f8fafc; font-size: 14px; font-weight: 600;">Estado</h4>
+                            </div>
+                            <p id="map-tt-val-m"
+                                style="margin: 0 0 2px 0; color: var(--accent-success); font-weight: 600; font-size: 17px;">
+                                R$ 0,00</p>
+                            <p id="map-tt-pct-m" style="margin: 0; color: #94a3b8; font-size: 12px;">0% do total</p>
+                        </div>
+                    </div>
+
+                    <!-- Ranking de UFs -->
+                    <div class="stat-card glass" style="display: flex; flex-direction: column;">
+                        <h3
+                            style="margin-bottom: 25px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 15px;">
+                            <i class='bx bx-list-ol color-green'></i> Ranking de Estados
+                        </h3>
+                        <div id="mercado-uf-ranking"
+                            style="display: flex; flex-direction: column; gap: 18px; flex: 1; overflow-y: auto; max-height: 400px; padding-right: 5px;">
+                            <div style="text-align: center; color: var(--text-secondary); margin-top: 50px;">
+                                Carregando distribuição geográfica...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div> <!-- Fim tab-content mercado -->
+
+        <footer
+            style="margin-top: 40px; padding-bottom: 20px; text-align: center; color: var(--text-secondary); font-size: 0.9rem;">
+            Criado por <a href="https://www.linkedin.com/in/martin-draghi/" target="_blank"
+                style="color: #10b981; text-decoration: none; font-weight: 600; text-shadow: 0 0 5px rgba(16, 185, 129, 0.4), 0 0 10px rgba(16, 185, 129, 0.2);">Martin
+                Draghi</a>.
+        </footer>
+    </div>
+
+    <!-- ================================================================ -->
+    <!-- TELA 2: DOSSIÊ INDIVIDUAL DA EMPRESA                            -->
+    <!-- ================================================================ -->
+    <div id="view-dossie" class="view-hidden">
+
+        <!-- Botão Voltar -->
+        <button id="btn-voltar-mercado" class="btn-voltar">
+            <i class='bx bx-arrow-back'></i> Voltar ao Mercado
+        </button>
+
+        <!-- Loading State (Skeleton) -->
+        <div id="company-loading" class="hidden" style="padding: 1rem; width: 100%; max-width: 1200px; margin: 0 auto;">
+            <div class="skeleton-shimmer"
+                style="height: 48px; width: 60%; max-width: 400px; border-radius: 8px; margin-bottom: 10px;"></div>
+            <div class="skeleton-shimmer"
+                style="height: 20px; width: 40%; max-width: 200px; border-radius: 4px; margin-bottom: 2rem;"></div>
+            <div
+                style="display: flex; gap: 1rem; margin-bottom: 2rem; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
+                <div class="skeleton-shimmer" style="height: 25px; width: 120px; border-radius: 4px;"></div>
+                <div class="skeleton-shimmer" style="height: 25px; width: 120px; border-radius: 4px;"></div>
+                <div class="skeleton-shimmer" style="height: 25px; width: 120px; border-radius: 4px;"></div>
+            </div>
+            <div class="cards-grid"
+                style="grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); margin-bottom: 2rem;">
+                <div class="skeleton-shimmer" style="height: 140px; border-radius: 12px;"></div>
+                <div class="skeleton-shimmer" style="height: 140px; border-radius: 12px;"></div>
+                <div class="skeleton-shimmer" style="height: 140px; border-radius: 12px;"></div>
+            </div>
+            <div class="skeleton-shimmer" style="height: 350px; border-radius: 12px;"></div>
+        </div>
+
+        <!-- Dashboard da Empresa -->
+        <div id="company-dashboard" class="dashboard hidden">
+            
+            <div class="breadcrumb">
+                <span class="breadcrumb-item" id="bc-home"><i class='bx bx-home-alt'></i> Mercado</span>
+                <span class="breadcrumb-separator">/</span>
+                <span class="breadcrumb-item active" style="color: var(--text-primary); cursor: default;" id="bc-company">Nome da Empresa</span>
+            </div>
+
+            <header class="dashboard-header" style="margin-bottom: 1.5rem;">
+                <div>
+                    <div style="display: flex; align-items: center; gap: 15px;">
+                        <h1 id="header-company-name" style="margin-bottom: 0;">Nome da Empresa</h1>
+                        <span id="header-ranking-badge" class="badge"
+                            style="background: var(--accent-primary); color: white; font-size: 0.75rem; padding: 4px 10px;"></span>
+                    </div>
+                    <p id="header-company-cnpj" style="margin-top: 5px;">CNPJ: 00.000.000/0000-00</p>
+                    <div id="company-badges" style="display: flex; gap: 8px; margin-top: 10px;"></div>
+                </div>
+            </header>
+
+            <div class="tabs">
+                <button class="tab-btn active" data-target="tab-visao-geral">Visão Geral</button>
+                <button class="tab-btn" data-target="tab-financeiro">Histórico de Aporte</button>
+                <button class="tab-btn" data-target="tab-regiao">Patrocínio por UF</button>
+            </div>
+
+            <div class="tab-content">
+
+                <!-- Aba: Visão Geral -->
+                <div id="tab-visao-geral" class="tab-pane active">
+                    <p style="color: var(--text-secondary); margin-bottom: 20px; font-weight: 500;"><i
+                            class='bx bx-calendar'></i> Dados referentes a 2021 - 2026</p>
+
+                    <div class="cards-grid" style="grid-template-columns: repeat(3, 1fr);">
+                        <div class="stat-card glass" style="border-top: 3px solid var(--accent-primary);">
+                            <i class='bx bx-money stat-icon color-blue'></i>
+                            <h3>Total Patrocinado (Rouanet)</h3>
+                            <p class="stat-value" id="stat-total-rouanet" style="font-size: 1.4rem;">Carregando...</p>
+                        </div>
+                        <div class="stat-card glass" style="border-top: 3px solid var(--accent-success);">
+                            <i class='bx bx-football stat-icon color-green'></i>
+                            <h3>Total Patrocinado (Esporte - LIE)</h3>
+                            <p class="stat-value" id="stat-total-esporte" style="font-size: 1.4rem;">Carregando...</p>
+                        </div>
+                        <div class="stat-card glass" style="border-top: 3px solid #8b5cf6;">
+                            <i class='bx bx-wallet stat-icon color-purple'></i>
+                            <h3>Patrocínio Incentivado Global (Soma)</h3>
+                            <p class="stat-value" id="stat-total-global" style="font-size: 1.4rem;">Carregando...</p>
+                        </div>
+                    </div>
+
+                    <div class="cards-grid mt-4" style="grid-template-columns: repeat(2, 1fr);">
+                        <div class="stat-card glass"
+                            style="padding: 1rem; border-left: 2px solid var(--accent-primary);">
+                            <h3 style="font-size: 0.8rem; color: var(--text-secondary);">Projetos Apoiados (Rouanet)
+                            </h3>
+                            <p class="stat-value" id="stat-qtd-cultura" style="font-size: 1.1rem; margin-top: 5px;">...
+                            </p>
+                        </div>
+                        <div class="stat-card glass"
+                            style="padding: 1rem; border-left: 2px solid var(--accent-success);">
+                            <h3 style="font-size: 0.8rem; color: var(--text-secondary);">Projetos Apoiados (Esporte -
+                                LIE)</h3>
+                            <p class="stat-value" id="stat-qtd-esporte" style="font-size: 1.1rem; margin-top: 5px;">...
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Dossiê de Inteligência -->
+                    <div class="cards-grid mt-4" style="grid-template-columns: 2fr 1fr;">
+                        <div class="stat-card glass" style="padding: 1.5rem; justify-content: flex-start;">
+                            <h3
+                                style="font-size: 1.1rem; color: var(--text-primary); margin-bottom: 15px; display:flex; align-items:center; gap:8px;">
+                                <i class='bx bx-brain color-purple'></i> Análise de Inteligência
+                            </h3>
+                            <div id="dossie-resumo-texto"
+                                style="font-size: 0.95rem; line-height: 1.6; color: var(--text-secondary);">
+                                <i class="bx bx-loader-alt bx-spin"></i> Processando perfil da empresa...
+                            </div>
+                        </div>
+                        <div class="stat-card glass"
+                            style="padding: 1.5rem; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;">
+                            <h3
+                                style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px;">
+                                Propensão de Renovação</h3>
+                            <div style="position: relative; margin: 0 auto;">
+                                <div id="dossie-score-value"
+                                    style="font-size: 3.5rem; font-weight: 800; color: #64748b; line-height: 1;">--
+                                </div>
+                            </div>
+                            <p id="dossie-score-label"
+                                style="font-size: 0.85rem; color: var(--text-muted); margin-top: 15px;">Aguardando
+                                cálculo baseado em histórico</p>
+                        </div>
+                    </div>
+
+
+
+                    <!-- Gráficos Rouanet -->
+                    <div id="rouanet-charts-container" class="cards-grid mt-4" style="grid-template-columns: 1fr 1fr;">
+                        <div class="stat-card glass" style="border-top: 3px solid var(--accent-success);">
+                            <div
+                                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                                <h3 style="margin-bottom: 0;"><i class='bx bx-bar-chart-alt-2'></i> Sazonalidade
+                                    <span class="badge"
+                                        style="background: rgba(255,255,255,0.05); color: #94a3b8; font-size: 0.65rem; margin-left:8px; font-weight:normal;">Lei
+                                        Rouanet</span>
+                                </h3>
+                                <div style="display: flex; align-items: center; gap: 8px;">
+                                    <button id="saz-prev"
+                                        style="background: transparent; border: none; color: var(--accent-primary); cursor: pointer; font-size: 1.2rem;"
+                                        title="Ano Anterior"><i class='bx bx-chevron-left'></i></button>
+                                    <span id="saz-year-label"
+                                        style="font-size: 0.85rem; font-weight: 600; color: #94a3b8;">Consolidado</span>
+                                    <button id="saz-next"
+                                        style="background: transparent; border: none; color: var(--accent-primary); cursor: pointer; font-size: 1.2rem;"
+                                        title="Próximo Ano"><i class='bx bx-chevron-right'></i></button>
+                                </div>
+                            </div>
+                            <div style="position: relative; height: 180px; width: 100%;"><canvas
+                                    id="sazonalidadeChart"></canvas></div>
+                        </div>
+                        <div class="stat-card glass" style="border-top: 3px solid var(--accent-primary);">
+                            <div
+                                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                                <h3 style="margin-bottom: 0;"><i class='bx bx-pie-chart-alt-2'></i> Perfil Cultural
+                                    <span class="badge"
+                                        style="background: rgba(255,255,255,0.05); color: #94a3b8; font-size: 0.65rem; margin-left:8px; font-weight:normal;">Lei
+                                        Rouanet</span>
+                                </h3>
+                                <div style="display: flex; align-items: center; gap: 8px;">
+                                    <button id="seg-prev"
+                                        style="background: transparent; border: none; color: var(--accent-primary); cursor: pointer; font-size: 1.2rem;"
+                                        title="Ano Anterior"><i class='bx bx-chevron-left'></i></button>
+                                    <span id="seg-year-label"
+                                        style="font-size: 0.85rem; font-weight: 600; color: #94a3b8;">Consolidado</span>
+                                    <button id="seg-next"
+                                        style="background: transparent; border: none; color: var(--accent-primary); cursor: pointer; font-size: 1.2rem;"
+                                        title="Próximo Ano"><i class='bx bx-chevron-right'></i></button>
+                                </div>
+                            </div>
+                            <div style="position: relative; height: 180px; width: 100%;"><canvas
+                                    id="segmentacaoChart"></canvas></div>
+                        </div>
+                    </div>
+
+                    <!-- Gráficos Esporte -->
+                    <div id="esporte-charts-container" class="cards-grid mt-4" style="grid-template-columns: 1fr 1fr;">
+                        <div class="stat-card glass" style="border-top: 3px solid var(--accent-success);">
+                            <div
+                                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                                <h3 style="margin-bottom: 0;"><i class='bx bx-bar-chart-alt-2 color-green'></i>
+                                    Sazonalidade
+                                    <span class="badge"
+                                        style="background: rgba(255,255,255,0.05); color: #94a3b8; font-size: 0.65rem; margin-left:8px; font-weight:normal;">Lei
+                                        do Esporte</span>
+                                </h3>
+                                <div style="display: flex; align-items: center; gap: 8px;">
+                                    <button id="saz-esp-prev"
+                                        style="background: transparent; border: none; color: var(--accent-success); cursor: pointer; font-size: 1.2rem;"
+                                        title="Ano Anterior"><i class='bx bx-chevron-left'></i></button>
+                                    <span id="saz-esp-year-label"
+                                        style="font-size: 0.85rem; font-weight: 600; color: #94a3b8;">Consolidado</span>
+                                    <button id="saz-esp-next"
+                                        style="background: transparent; border: none; color: var(--accent-success); cursor: pointer; font-size: 1.2rem;"
+                                        title="Próximo Ano"><i class='bx bx-chevron-right'></i></button>
+                                </div>
+                            </div>
+                            <div style="position: relative; height: 180px; width: 100%;"><canvas
+                                    id="sazonalidadeEsporteChart"></canvas></div>
+                        </div>
+                        <div class="stat-card glass" style="border-top: 3px solid var(--accent-success);">
+                            <div
+                                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                                <h3 style="margin-bottom: 0;"><i class='bx bx-pie-chart-alt-2 color-green'></i> Tipo de
+                                    Projeto
+                                    <span class="badge"
+                                        style="background: rgba(255,255,255,0.05); color: #94a3b8; font-size: 0.65rem; margin-left:8px; font-weight:normal;">Lei
+                                        do Esporte</span>
+                                </h3>
+                            </div>
+                            <div
+                                style="position: relative; height: 180px; width: 100%; display: flex; justify-content: center;">
+                                <canvas id="tipoEsporteChart" style="max-width: 400px;"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Aba: Financeiro/Histórico -->
+                <div id="tab-financeiro" class="tab-pane hidden">
+                    <div class="panel glass">
+                        <div
+                            style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                            <h2 style="margin-bottom: 0;">Histórico de Investimento (Curva de Aportes)</h2>
+                            <div id="historico-filters" style="display: flex; gap: 8px;">
+                                <button class="btn btn-outline filter-chart-btn active" data-chart="consolidado"
+                                    style="padding: 0.3rem 0.8rem; font-size: 0.8rem;">Consolidado</button>
+                                <button class="btn btn-outline filter-chart-btn" data-chart="cultura"
+                                    style="padding: 0.3rem 0.8rem; font-size: 0.8rem;">Cultura (Rouanet)</button>
+                                <button class="btn btn-outline filter-chart-btn" data-chart="esporte"
+                                    style="padding: 0.3rem 0.8rem; font-size: 0.8rem;">Esporte (LIE)</button>
+                            </div>
+                        </div>
+                        <div class="chart-container"><canvas id="historicoChart"></canvas></div>
+                        <p class="chart-caption" style="margin-bottom: 30px;">Evolução dos aportes em Leis de Incentivo.
+                        </p>
+                        <hr style="border: none; border-top: 1px solid rgba(255,255,255,0.05); margin-bottom: 30px;">
+                        <div
+                            style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                            <h2>Projetos Patrocinados por Ano (Cultura vs Esporte)</h2>
+                            <div class="chart-filters" id="filtros-barras-inferior">
+                                <button class="btn btn-outline filter-barras-btn active" data-lei="consolidado"
+                                    style="padding: 0.3rem 0.8rem; font-size: 0.8rem;">Consolidado</button>
+                                <button class="btn btn-outline filter-barras-btn" data-lei="cultura"
+                                    style="padding: 0.3rem 0.8rem; font-size: 0.8rem;">Cultura (Rouanet)</button>
+                                <button class="btn btn-outline filter-barras-btn" data-lei="esporte"
+                                    style="padding: 0.3rem 0.8rem; font-size: 0.8rem;">Esporte (LIE)</button>
+                            </div>
+                        </div>
+                        </div>
+                        <div class="chart-container" style="height: 400px;"><canvas id="detalhadoBarChart"></canvas>
+                        </div>
+                        <p class="chart-caption">Volume financeiro distribuído em barras empilhadas.</p>
+
+                        <!-- NOVA POSIÇÃO: Tabela de Projetos -->
+                        <div class="panel glass mt-4" style="background: transparent; border: none; padding: 0;">
+                            <hr style="border: none; border-top: 1px solid rgba(255,255,255,0.05); margin-bottom: 30px; margin-top: 10px;">
+                            
+                            <div class="container-constrained">
+                                <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 20px;">
+                                    <div>
+                                        <h2 style="margin-bottom: 5px;">Projetos Patrocinados</h2>
+                                        <p class="chart-caption" style="margin-top: 0; text-align: left;">Listagem detalhada dos projetos apoiados pela empresa.</p>
+                                    </div>
+                                    <div style="display: flex; gap: 8px;">
+                                        <button class="btn btn-outline filter-btn active" data-filter="all"
+                                            style="padding: 0.3rem 0.8rem; font-size: 0.8rem;">Todas as Leis</button>
+                                        <button class="btn btn-outline filter-btn" data-filter="cultura"
+                                            style="padding: 0.3rem 0.8rem; font-size: 0.8rem;">Cultura (Rouanet)</button>
+                                        <button class="btn btn-outline filter-btn" data-filter="esporte"
+                                            style="padding: 0.3rem 0.8rem; font-size: 0.8rem;">Esporte (LIE)</button>
+                                    </div>
+                                </div>
+                                
+                                <div id="projetos-loading" class="loading-state">Carregando dados unificados...</div>
+                                <div class="table-responsive" style="max-height: 480px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 8px;">
+                                    <table id="projetos-table">
+                                        <thead>
+                                            <tr>
+                                                <th style="width: 15%">Lei de Incentivo</th>
+                                                <th style="width: 45%">Nome do Projeto</th>
+                                                <th style="width: 10%">Ano</th>
+                                                <th style="width: 10%; text-align: center;">Link</th>
+                                                <th style="width: 20%; text-align: right;">Valor Apoiado</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="tbody-misto"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Aba: Região (Mapa) -->
+                <div id="tab-regiao" class="tab-pane hidden">
+                    <p style="color: var(--text-secondary); margin-bottom: 20px; font-weight: 500;"><i
+                            class='bx bx-filter-alt'></i> Dados referentes a 2021 - 2026 apenas da Lei Rouanet</p>
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                        <h2 style="margin-bottom: 0;">Distribuição Geográfica de Aportes</h2>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <button id="map-prev"
+                                style="background: transparent; border: none; color: var(--accent-primary); cursor: pointer; font-size: 1.2rem;"
+                                title="Ano Anterior"><i class='bx bx-chevron-left'></i></button>
+                            <span id="map-year-label"
+                                style="font-size: 0.85rem; font-weight: 600; color: #94a3b8;">Consolidado</span>
+                            <button id="map-next"
+                                style="background: transparent; border: none; color: var(--accent-primary); cursor: pointer; font-size: 1.2rem;"
+                                title="Próximo Ano"><i class='bx bx-chevron-right'></i></button>
+                        </div>
+                    </div>
+                    <div class="cards-grid" style="grid-template-columns: 1.2fr 1fr;">
+                        <div class="stat-card glass"
+                            style="display: flex; justify-content: center; align-items: center; padding: 20px; position:relative; min-height: 480px; overflow: hidden;">
+                            <div id="mapa-brasil"
+                                style="width: 100%; height: 100%; max-height: 480px; display: flex; justify-content: center;">
+                                <div class="skeleton-shimmer"
+                                    style="width: 100%; height: 400px; border-radius: 12px; margin: auto;"></div>
+                            </div>
+                            <div id="map-tooltip"
+                                style="position: absolute; display: none; background: rgba(15, 23, 42, 0.95); border: 1px solid rgba(255,255,255,0.1); padding: 12px 18px; border-radius: 8px; pointer-events: none; z-index: 100; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.6); backdrop-filter: blur(4px);">
+                                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 5px;">
+                                    <div id="map-tt-color"
+                                        style="width: 12px; height: 12px; border-radius: 50%; background: var(--accent-success);">
+                                    </div>
+                                    <h4 id="map-tt-uf"
+                                        style="margin: 0; color: #f8fafc; font-size: 14px; font-weight: 600;">São Paulo
+                                    </h4>
+                                </div>
+                                <p id="map-tt-val"
+                                    style="margin: 0 0 2px 0; color: var(--accent-success); font-weight: 600; font-size: 17px;">
+                                    R$ 0,00</p>
+                                <p id="map-tt-pct" style="margin: 0; color: #94a3b8; font-size: 12px;">0% do total</p>
+                            </div>
+                        </div>
+                        <div class="stat-card glass" style="display: flex; flex-direction: column;">
+                            <h3
+                                style="margin-bottom: 25px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 15px;">
+                                <i class='bx bx-list-ol color-green'></i> Ranking de Estados
+                            </h3>
+                            <div
+                                style="font-size: 0.8rem; color: #94a3b8; background: rgba(255, 255, 255, 0.05); padding: 10px; border-radius: 6px; margin-bottom: 15px; border-left: 3px solid #60a5fa;">
+                                <strong style="color: #60a5fa;"><i class='bx bx-info-circle'></i> Localização
+                                    "NA":</strong>
+                                A base da Cultura concentra projetos de circulação nacional sem regionalização
+                                declarada.
+                            </div>
+                            <div id="map-ranking-container"
+                                style="display: flex; flex-direction: column; gap: 18px; flex: 1; overflow-y: auto; max-height: 400px; padding-right: 5px;">
+                                <div style="text-align: center; color: var(--text-secondary); margin-top: 50px;">
+                                    Selecione uma empresa para carregar os dados geográficos.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div> <!-- Fim tab-content dossiê -->
+        </div> <!-- Fim company-dashboard -->
+
+    </div> <!-- Fim view-dossie -->
+
+    <!-- MODAL UNIDADES PAGADORAS -->
+    <div id="modal-unidades-pagadoras" class="modal-backdrop hidden">
+        <div class="modal-content glass" style="max-width: 800px; width: 90%; margin: 5% auto; padding: 2rem; border-radius: 16px; position: relative;">
+            <button id="close-modal-unidades" style="position: absolute; top: 15px; right: 15px; background: none; border: none; color: var(--text-secondary); font-size: 1.5rem; cursor: pointer;">
+                <i class='bx bx-x'></i>
+            </button>
+            
+            <h3 style="font-size: 1.3rem; color: var(--accent-primary); margin-bottom: 10px; display:flex; align-items:center; gap:10px;">
+                <i class='bx bx-buildings'></i> Composição do Grupo Empresarial
+            </h3>
+            <p style="font-size: 0.95rem; color: var(--text-secondary); margin-bottom: 25px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 15px;">
+                Os valores apresentados no dossiê representam a aglomeração orçamentária de todas as filiais abaixo, unidas pelo CNPJ Raiz (Matriz).
+            </p>
+            
+            <div class="table-container" style="margin: 0; max-height: 400px; overflow-y: auto;">
+                <table class="market-table w-100">
+                    <thead>
+                        <tr>
+                            <th>CNPJ Filial</th>
+                            <th>Razão Social</th>
+                            <th style="text-align: right;">Volume Patrocinado</th>
+                        </tr>
+                    </thead>
+                    <tbody id="unidades-pagadoras-tbody">
+                        <!-- Preenchido via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
